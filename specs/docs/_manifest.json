@@ -5,13 +5,13 @@
     "source": "https://opencode.ai/openapi.json",
     "version": "3.1.0",
     "infoVersion": "0.0.1",
-    "paths": 154
+    "paths": 159
   },
   "docs": [
     {
       "path": "server.md",
       "source": "https://opencode.ai/docs/server.md",
-      "bytes": 1006011
+      "bytes": 1034454
     }
   ]
 }
