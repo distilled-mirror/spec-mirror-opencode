@@ -14766,11 +14766,14 @@
             }
           },
           "404": {
-            "description": "ArtifactNotFoundError | LocationNotFoundError",
+            "description": "ProviderNotFoundError | ArtifactNotFoundError | LocationNotFoundError",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProviderNotFoundErrorEncoded"
+                    },
                     {
                       "$ref": "#/components/schemas/ArtifactNotFoundErrorEncoded"
                     },
@@ -15007,11 +15010,14 @@
             }
           },
           "404": {
-            "description": "ArtifactNotFoundError | LocationNotFoundError",
+            "description": "ProviderNotFoundError | ArtifactNotFoundError | LocationNotFoundError",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProviderNotFoundErrorEncoded"
+                    },
                     {
                       "$ref": "#/components/schemas/ArtifactNotFoundErrorEncoded"
                     },
@@ -19703,8 +19709,12 @@
         "type": "string",
         "enum": [
           "static",
+          "spa",
           "server-code",
           "sqlite",
+          "kv",
+          "blob",
+          "cron",
           "durable-objects"
         ]
       },
@@ -19719,11 +19729,26 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "omitted": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "snapshot"
+            ]
           }
         },
         "required": [
           "info",
-          "files"
+          "files",
+          "omitted",
+          "source"
         ],
         "additionalProperties": false
       },
@@ -19744,6 +19769,9 @@
           },
           "provider": {
             "type": "string"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Artifact.Visibility"
           },
           "sessionID": {
             "$ref": "#/components/schemas/Session.ID"
@@ -19780,6 +19808,9 @@
           "url": {
             "type": "string"
           },
+          "visibility": {
+            "$ref": "#/components/schemas/Artifact.Visibility"
+          },
           "time": {
             "$ref": "#/components/schemas/Artifact.Time"
           }
@@ -19809,6 +19840,15 @@
               "$ref": "#/components/schemas/Artifact.Capability"
             }
           },
+          "audiences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Artifact.Visibility"
+            }
+          },
+          "defaultAudience": {
+            "$ref": "#/components/schemas/Artifact.Visibility"
+          },
           "default": {
             "type": "boolean"
           }
@@ -19817,6 +19857,8 @@
           "id",
           "name",
           "capabilities",
+          "audiences",
+          "defaultAudience",
           "default"
         ],
         "additionalProperties": false
@@ -19863,6 +19905,14 @@
           "files"
         ],
         "additionalProperties": false
+      },
+      "Artifact.Visibility": {
+        "type": "string",
+        "enum": [
+          "local",
+          "private",
+          "public"
+        ]
       },
       "ArtifactNotFoundErrorEncoded": {
         "type": "object",
@@ -19989,7 +20039,7 @@
           "code": {
             "type": "string",
             "minLength": 1,
-            "description": "Code Mode JavaScript run on each trigger with no model (32 KB output cap). Call tools statically as tools.<ns>.<tool>(...) or tools[\"ns-name\"].tool(...); each is authorized once at creation to run unattended. A shell command still running at its timeout is stopped and the call throws; it never moves to the background. Receives input = { state, now, runs, args } (also globals): state starts null, now is epoch ms, runs counts earlier runs. Event triggers also receive input.event = { id, timestamp, data }; data follows the event type's payloadSchema. Return nothing, or { state?, done?, send? }. JSON state is kept for the next run; done: true stops. lastOutput shows the delivery target and any logs. Return at most one send per run. { send: { prompt } } steers the creating session; { send: { prompt, to: { subagent } } } starts a permitted child that does not report back. No session IDs. Omit send to stay quiet. A rejected send commits neither state nor done. Example code string: if (runs < 2) return; return { done: true, send: { prompt: \"Three checks elapsed. Review the build.\" } }"
+            "description": "Code Mode JavaScript run on each trigger with no model (32 KB output cap). Call tools statically as tools.<ns>.<tool>(...) or tools[\"ns-name\"].tool(...); each is authorized once at creation to run unattended. A shell command still running at its timeout is stopped and the call throws; it never moves to the background. Receives input = { state, now, runs, args } (also globals): state starts null, now is epoch ms, runs counts earlier runs. Event triggers also receive input.event = { id, timestamp, data }; data follows the event type's payloadSchema. Return nothing, or { state?, done?, send? }. JSON state is kept for the next run; done: true stops. lastOutput shows the delivery target and any logs. Return at most one send per run. { send: { prompt } } steers the creating session; { send: { prompt, to: { subagent, model? } } } starts a permitted child that does not report back, where model \"providerID/modelID\" (or \"providerID/modelID#variant\") picks the child's model. No session IDs. Omit send to stay quiet. A rejected send commits neither state nor done. Example code string: if (runs < 2) return; return { done: true, send: { prompt: \"Three checks elapsed. Review the build.\" } }"
           },
           "args": {}
         },
@@ -20198,6 +20248,9 @@
               },
               "subagent": {
                 "not": {}
+              },
+              "model": {
+                "not": {}
               }
             },
             "required": [
@@ -20213,6 +20266,11 @@
               },
               "session": {
                 "not": {}
+              },
+              "model": {
+                "type": "string",
+                "pattern": "^[^/#]+\\/[^#]+(?:#[^#]+)?$",
+                "description": "A model written \"providerID/modelID\", or \"providerID/modelID#variant\" to include a variant."
               }
             },
             "required": [
